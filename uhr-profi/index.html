@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uhr-Profi</title>
+<link rel="manifest" href="../manifest.json"><meta name="theme-color" content="#4f8f2f"><link rel="apple-touch-icon" href="../icon-192.png"><link rel="icon" href="../icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Comic Sans MS","Chalkboard SE",sans-serif;background:#eaf7e1;color:#24331b}
+header{background:#4f8f2f;color:#fff;padding:10px 12px;text-align:center;position:relative}header h1{margin:0;font-size:26px}
+.home{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#fff;text-decoration:none;font-size:15px;background:rgba(255,255,255,.2);padding:6px 10px;border-radius:12px}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px}
+nav button,.btn{font:inherit;font-size:18px;padding:9px 14px;border-radius:14px;border:3px solid #4f8f2f;background:#fff;cursor:pointer}nav button.on{background:#ffd54a}
+.lv{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 8px}
+.lv button{font:inherit;font-size:15px;padding:6px 10px;border-radius:12px;border:2px solid #4f8f2f;background:#fff;cursor:pointer}.lv button.on{background:#ffd54a}
+main{max-width:900px;margin:0 auto;padding:0 12px 40px;text-align:center}
+section{display:none}section.on{display:block}
+.clock{width:min(330px,82vw);height:min(330px,82vw);display:block;margin:6px auto;touch-action:none;user-select:none}
+.task{font-size:22px;margin:6px 0}.say{font-size:26px;font-weight:bold;color:#2a6a1a;min-height:36px}
+.dig{display:inline-block;font-family:monospace;font-size:34px;background:#24331b;color:#7dff7a;padding:4px 14px;border-radius:10px;letter-spacing:2px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:10px auto}
+.opt{font:inherit;font-size:21px;padding:12px 6px;border-radius:14px;border:3px solid #4f8f2f;background:#f4fbef;cursor:pointer}
+.opt.right{background:#c9f2c6;border-color:#2e9e3e}.opt.wrong{background:#ffd2d2;border-color:#d33;opacity:.6}
+.msg{font-size:22px;min-height:32px;margin:6px}.score{font-size:19px}
+.tip{background:#fff8d6;border-radius:14px;padding:10px;margin:8px auto;max-width:560px;font-size:17px;line-height:1.5;text-align:left}
+.go{background:#ffd54a;font-size:21px;margin:6px}
+.stars{font-size:26px;letter-spacing:2px}
+</style></head><body>
+<header><a class="home" href="../">⬅ Start</a><h1>🕰️ Uhr-Profi</h1></header>
+<nav><button data-s="ent" class="on">🔍 Entdecken</button><button data-s="les">👀 Uhr ablesen</button><button data-s="ste">✋ Uhr stellen</button></nav>
+<main>
+<div class="lv" id="lv"></div>
+
+<section id="ent" class="on">
+<p class="task">Dreh die Zeiger mit dem Finger! Der <b style="color:#c62828">kurze rote</b> zeigt die Stunde, der <b style="color:#1565c0">lange blaue</b> die Minuten.</p>
+<svg class="clock" id="cE" viewBox="0 0 300 300"></svg>
+<div class="say" id="eSay"></div>
+<p><span class="dig" id="eDig"></span> &nbsp;oder&nbsp; <span class="dig" id="eDig2"></span></p>
+<div class="tip">💡 <b>So geht's:</b><br>
+• Zeigt der lange Zeiger auf die <b>12</b>, ist es eine <b>volle Stunde</b> („3 Uhr“).<br>
+• Zeigt er auf die <b>6</b>, ist es <b>halb</b> – Achtung: „halb 4“ heißt 3:30, also eine halbe Stunde <i>bevor</i> es 4 Uhr ist!<br>
+• Auf der <b>3</b> ist es <b>Viertel nach</b>, auf der <b>9</b> ist es <b>Viertel vor</b>.<br>
+• Von einer Zahl zur nächsten sind es immer <b>5 Minuten</b>.<br>
+• Der Tag hat 24 Stunden: 3 Uhr nachmittags ist <b>15 Uhr</b>.</div>
+<button class="btn" id="eRnd">🎲 Zufällige Uhrzeit</button>
+</section>
+
+<section id="les">
+<p class="task">Wie spät ist es?</p>
+<svg class="clock" id="cL" viewBox="0 0 300 300"></svg>
+<div class="opts" id="lOpts"></div>
+<div class="msg" id="lMsg"></div>
+<div class="score" id="lSc"></div>
+</section>
+
+<section id="ste">
+<p class="task">Stell die Uhr auf: </p><div class="say" id="sGoal"></div>
+<svg class="clock" id="cS" viewBox="0 0 300 300"></svg>
+<button class="btn go" id="sChk">✅ Fertig!</button>
+<div class="msg" id="sMsg"></div>
+<div class="score" id="sSc"></div>
+</section>
+</main>
+<script>
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const praise=['Super! ⭐','Richtig! 🎉','Klasse! 👍','Du bist ein Uhr-Profi! 🌟','Genau! 💪'],pr=()=>praise[Math.floor(Math.random()*praise.length)];
+let AC=null;function tone(f,d,ty,w){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.value=f;g.gain.setValueAtTime(.18,AC.currentTime+(w||0));g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(w||0)+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+(w||0));o.stop(AC.currentTime+(w||0)+d)}catch(e){}}
+const sOk=()=>{tone(660,.15);tone(880,.2,'sine',.1)},sBad=()=>tone(180,.25,'square'),tick=()=>tone(1200,.02,'square');
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// Stufen
+const LV=[['Volle Stunde',60],['Halbe Stunde',30],['Viertelstunde',15],['5 Minuten',5],['Minutengenau',1]];
+let lvl=ls.get('uhr_lvl')??0;
+function renderLv(){lv.innerHTML='';LV.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+n;b.className=i===lvl?'on':'';b.onclick=()=>{lvl=i;ls.set('uhr_lvl',i);renderLv();newL();newS()};lv.appendChild(b)})}
+const rndTime=()=>{const st=LV[lvl][1];return{h:1+Math.floor(Math.random()*12),m:st*Math.floor(Math.random()*(60/st))}};
+
+// Sprache
+const N=['zwölf','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'];
+const hn=h=>{h=((h-1)%12+12)%12+1;return h};
+function words(h,m){const nx=hn(h+1);
+ if(m===0)return (h===1?'ein':N[h])+' Uhr';
+ if(m===15)return 'Viertel nach '+N[h];
+ if(m===30)return 'halb '+N[nx];
+ if(m===45)return 'Viertel vor '+N[nx];
+ if(m<30){if(m>=20&&m%5===0)return (30-m)+' vor halb '+N[nx];return m+(m===1?' Minute':' Minuten').replace(/^/,'')+' nach '+N[h]}
+ if(m>30&&m<=40&&m%5===0)return (m-30)+' nach halb '+N[nx];
+ return (60-m)+(60-m===1?' Minute':' Minuten')+' vor '+N[nx]}
+const dig=(h,m)=>String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+
+// Uhr zeichnen
+function face(svg){let s='<defs><radialGradient id="g'+svg.id+'"><stop offset="0" stop-color="#fffdf3"/><stop offset="1" stop-color="#fff3c4"/></radialGradient></defs>';
+ s+='<circle cx="150" cy="150" r="144" fill="#4f8f2f"/><circle cx="150" cy="150" r="134" fill="url(#g'+svg.id+')"/>';
+ for(let i=0;i<60;i++){const a=i*6*Math.PI/180,big=i%5===0,r1=big?118:124;s+=`<line x1="${150+r1*Math.sin(a)}" y1="${150-r1*Math.cos(a)}" x2="${150+130*Math.sin(a)}" y2="${150-130*Math.cos(a)}" stroke="#24331b" stroke-width="${big?4:1.5}" stroke-linecap="round"/>`}
+ for(let i=1;i<=12;i++){const a=i*30*Math.PI/180;s+=`<text x="${150+98*Math.sin(a)}" y="${150-98*Math.cos(a)+10}" font-size="28" font-weight="bold" text-anchor="middle" fill="#24331b" font-family="Comic Sans MS,sans-serif">${i}</text>`}
+ s+='<line class="hh" x1="150" y1="150" x2="150" y2="85" stroke="#c62828" stroke-width="11" stroke-linecap="round"/>';
+ s+='<line class="mh" x1="150" y1="150" x2="150" y2="42" stroke="#1565c0" stroke-width="7" stroke-linecap="round"/>';
+ s+='<circle cx="150" cy="150" r="9" fill="#24331b"/>';svg.innerHTML=s}
+function setHands(svg,h,m){svg.querySelector('.mh').setAttribute('transform',`rotate(${m*6} 150 150)`);svg.querySelector('.hh').setAttribute('transform',`rotate(${(h%12)*30+m*.5} 150 150)`)}
+
+// Zeiger ziehen: Gesamtzeit in Minuten (0..719)
+function draggable(svg,state,onChange,snap){let drag=null,lastA=0;
+ const ang=e=>{const r=svg.getBoundingClientRect(),p=e.touches?e.touches[0]:e,x=p.clientX-r.left-r.width/2,y=p.clientY-r.top-r.height/2;return(Math.atan2(x,-y)*180/Math.PI+360)%360};
+ const down=e=>{e.preventDefault();const a=ang(e),mA=(state.t%60)*6,hA=(state.t/2)%360;const d=(x,y)=>Math.min(Math.abs(x-y),360-Math.abs(x-y));
+  const r=svg.getBoundingClientRect(),p=e.touches?e.touches[0]:e,dist=Math.hypot(p.clientX-r.left-r.width/2,p.clientY-r.top-r.height/2)/(r.width/2);
+  drag=(d(a,hA)<d(a,mA)&&dist<.75)||d(a,hA)+20<d(a,mA)?'h':'m';lastA=a};
+ const move=e=>{if(!drag)return;e.preventDefault();const a=ang(e);let da=a-lastA;if(da>180)da-=360;if(da<-180)da+=360;lastA=a;
+  state.raw=(state.raw??state.t)+(drag==='m'?da/6:da*2);state.raw=(state.raw%720+720)%720;
+  const st=snap?snap():1,nt=Math.round(state.raw/st)*st%720;if(nt!==state.t){state.t=nt;tick();onChange()}};
+ const up=()=>{drag=null;state.raw=state.t};
+ svg.addEventListener('mousedown',down);svg.addEventListener('touchstart',down,{passive:false});
+ addEventListener('mousemove',move);addEventListener('touchmove',move,{passive:false});addEventListener('mouseup',up);addEventListener('touchend',up)}
+const hm=t=>{let h=Math.floor(t/60)%12;return{h:h===0?12:h,m:t%60}};
+
+// Entdecken
+const E={t:3*60};face(cE);
+function drawE(){const {h,m}=hm(E.t);setHands(cE,h,m);eSay.textContent=words(h,m);eDig.textContent=dig(h,m);eDig2.textContent=dig(h+12===24?12:h+12,m)}
+draggable(cE,E,drawE);drawE();
+eRnd.onclick=()=>{const r=rndTime();E.t=(r.h%12)*60+r.m;E.raw=E.t;drawE();tone(700,.1)};
+
+// Ablesen
+face(cL);let L={},lRight=0,lTot=0,lStreak=0;
+function fmt(h,m,mode){return mode?words(h,m):dig(h,m)}
+function newL(){lMsg.textContent='';const {h,m}=rndTime();L={h,m};setHands(cL,h,m);
+ const mode=Math.random()<.5;const set=new Map([[fmt(h,m,mode),1]]);
+ const cand=[[hn(h+1),m],[hn(h-1),m],[h,(m+30)%60],[hn(h+1),(60-m)%60],[h,(m+15)%60],[h,(m+45)%60],[hn(h+6),m],[Math.floor(m/5)||12,h*5%60]];
+ if(m===30)cand.unshift([hn(h+1),30]);
+ for(const [a,b] of shuffle(cand)){if(set.size>=4)break;if(lvl<2&&b%30)continue;set.set(fmt(a,b,mode),0)}
+ while(set.size<4){const r=rndTime();set.set(fmt(r.h,r.m,mode),0)}
+ lOpts.innerHTML='';shuffle([...set]).forEach(([t,ok])=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>ansL(b,ok);lOpts.appendChild(b)})}
+let lLock=false;
+function ansL(b,ok){if(lLock)return;lTot++;
+ if(ok){lRight++;lStreak++;b.classList.add('right');sOk();lMsg.textContent=pr()+'  '+words(L.h,L.m);lLock=true;setTimeout(()=>{lLock=false;newL()},1300)}
+ else{lStreak=0;b.classList.add('wrong');sBad();lMsg.textContent='Schau nochmal auf den langen blauen Zeiger! 🔍'}
+ scL()}
+function scL(){lSc.innerHTML=`${lRight} richtig`+(lStreak>=3?` · <span class="stars">${'⭐'.repeat(Math.min(lStreak,10))}</span>`:'')}
+
+// Stellen
+face(cS);const S={t:0};let goal={},sRight=0;
+draggable(cS,S,()=>{const {h,m}=hm(S.t);setHands(cS,h,m)},()=>LV[lvl][1]===1?1:5);
+function newS(){sMsg.textContent='';goal=rndTime();const useW=Math.random()<.6;sGoal.textContent=useW?words(goal.h,goal.m):dig(goal.h,goal.m);
+ S.t=12*60%720;S.raw=S.t;setHands(cS,12,0)}
+sChk.onclick=()=>{const {h,m}=hm(S.t);
+ if(h===goal.h&&m===goal.m){sRight++;sOk();sMsg.textContent=pr();sSc.textContent=sRight+' Uhren richtig gestellt';setTimeout(newS,1300)}
+ else{sBad();sMsg.textContent=m!==goal.m?'Der lange blaue Minutenzeiger stimmt noch nicht. 🔵':'Die Minuten stimmen! Jetzt noch der kurze rote Stundenzeiger. 🔴'}};
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById(b.dataset.s).classList.add('on')});
+renderLv();newL();newS();scL();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js");
+</script></body></html>
