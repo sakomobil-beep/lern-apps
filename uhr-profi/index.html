@@ -21,25 +21,31 @@ section{display:none}section.on{display:block}
 .msg{font-size:22px;min-height:32px;margin:6px}.score{font-size:19px}
 .tip{background:#fff8d6;border-radius:14px;padding:10px;margin:8px auto;max-width:560px;font-size:17px;line-height:1.5;text-align:left}
 .go{background:#ffd54a;font-size:21px;margin:6px}
+.leg{font-size:19px;margin:2px}.r{color:#c62828;font-weight:bold}.b{color:#1565c0;font-weight:bold}
+.hints{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:520px;margin:4px auto 10px}
+.hints div{background:#fff8d6;border-radius:12px;padding:6px 2px;font-size:15px;line-height:1.25}.hints b{font-size:28px}
+.small{font-size:18px;margin:10px 0 2px}
 .stars{font-size:26px;letter-spacing:2px}
 </style></head><body>
 <header><a class="home" href="../">⬅ Start</a><h1>🕰️ Uhr-Profi</h1></header>
-<nav><button data-s="ent" class="on">🔍 Entdecken</button><button data-s="les">👀 Uhr ablesen</button><button data-s="ste">✋ Uhr stellen</button></nav>
+<nav><button data-s="ent" class="on">🔍 Spielen</button><button data-s="les">👀 Lesen</button><button data-s="ste">✋ Stellen</button></nav>
 <main>
 <div class="lv" id="lv"></div>
 
 <section id="ent" class="on">
-<p class="task">Dreh die Zeiger mit dem Finger! Der <b style="color:#c62828">kurze rote</b> zeigt die Stunde, der <b style="color:#1565c0">lange blaue</b> die Minuten.</p>
+<p class="task">Dreh die Zeiger! 👆</p>
+<p class="leg"><span class="r">● kurz = Stunde</span> &nbsp; <span class="b">● lang = Minuten</span></p>
 <svg class="clock" id="cE" viewBox="0 0 300 300"></svg>
 <div class="say" id="eSay"></div>
-<p><span class="dig" id="eDig"></span> &nbsp;oder&nbsp; <span class="dig" id="eDig2"></span></p>
-<div class="tip">💡 <b>So geht's:</b><br>
-• Zeigt der lange Zeiger auf die <b>12</b>, ist es eine <b>volle Stunde</b> („3 Uhr“).<br>
-• Zeigt er auf die <b>6</b>, ist es <b>halb</b> – Achtung: „halb 4“ heißt 3:30, also eine halbe Stunde <i>bevor</i> es 4 Uhr ist!<br>
-• Auf der <b>3</b> ist es <b>Viertel nach</b>, auf der <b>9</b> ist es <b>Viertel vor</b>.<br>
-• Von einer Zahl zur nächsten sind es immer <b>5 Minuten</b>.<br>
-• Der Tag hat 24 Stunden: 3 Uhr nachmittags ist <b>15 Uhr</b>.</div>
-<button class="btn" id="eRnd">🎲 Zufällige Uhrzeit</button>
+<p><span class="dig" id="eDig"></span></p>
+<p class="small">Der <span class="b">lange Zeiger</span> zeigt auf …</p>
+<div class="hints">
+<div><b class="b">12</b><br>volle Stunde<br><small>3 Uhr</small></div>
+<div><b class="b">3</b><br>Viertel nach</div>
+<div><b class="b">6</b><br>halb<br><small>halb 4 = 3:30</small></div>
+<div><b class="b">9</b><br>Viertel vor</div>
+</div>
+<button class="btn" id="eRnd">🎲 Neue Uhrzeit</button>
 </section>
 
 <section id="les">
@@ -51,7 +57,7 @@ section{display:none}section.on{display:block}
 </section>
 
 <section id="ste">
-<p class="task">Stell die Uhr auf: </p><div class="say" id="sGoal"></div>
+<p class="task">Stell die Uhr auf:</p><div class="say" id="sGoal"></div>
 <svg class="clock" id="cS" viewBox="0 0 300 300"></svg>
 <button class="btn go" id="sChk">✅ Fertig!</button>
 <div class="msg" id="sMsg"></div>
@@ -60,15 +66,15 @@ section{display:none}section.on{display:block}
 </main>
 <script>
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
-const praise=['Super! ⭐','Richtig! 🎉','Klasse! 👍','Du bist ein Uhr-Profi! 🌟','Genau! 💪'],pr=()=>praise[Math.floor(Math.random()*praise.length)];
+const praise=['Super! ⭐','Richtig! 🎉','Klasse! 👍','Toll! 🌟','Genau! 💪'],pr=()=>praise[Math.floor(Math.random()*praise.length)];
 let AC=null;function tone(f,d,ty,w){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.value=f;g.gain.setValueAtTime(.18,AC.currentTime+(w||0));g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(w||0)+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+(w||0));o.stop(AC.currentTime+(w||0)+d)}catch(e){}}
 const sOk=()=>{tone(660,.15);tone(880,.2,'sine',.1)},sBad=()=>tone(180,.25,'square'),tick=()=>tone(1200,.02,'square');
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 // Stufen
-const LV=[['Volle Stunde',60],['Halbe Stunde',30],['Viertelstunde',15],['5 Minuten',5],['Minutengenau',1]];
+const LV=[['🕐 Uhr',60],['🕧 halb',30],['🕒 Viertel',15],['5 Min.',5],['🏆 genau',1]];
 let lvl=ls.get('uhr_lvl')??0;
-function renderLv(){lv.innerHTML='';LV.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+n;b.className=i===lvl?'on':'';b.onclick=()=>{lvl=i;ls.set('uhr_lvl',i);renderLv();newL();newS()};lv.appendChild(b)})}
+function renderLv(){lv.innerHTML='';LV.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.className=i===lvl?'on':'';b.onclick=()=>{lvl=i;ls.set('uhr_lvl',i);renderLv();newL();newS()};lv.appendChild(b)})}
 const rndTime=()=>{const st=LV[lvl][1];return{h:1+Math.floor(Math.random()*12),m:st*Math.floor(Math.random()*(60/st))}};
 
 // Sprache
@@ -110,7 +116,7 @@ const hm=t=>{let h=Math.floor(t/60)%12;return{h:h===0?12:h,m:t%60}};
 
 // Entdecken
 const E={t:3*60};face(cE);
-function drawE(){const {h,m}=hm(E.t);setHands(cE,h,m);eSay.textContent=words(h,m);eDig.textContent=dig(h,m);eDig2.textContent=dig(h+12===24?12:h+12,m)}
+function drawE(){const {h,m}=hm(E.t);setHands(cE,h,m);eSay.textContent=words(h,m);eDig.textContent=dig(h,m);}
 draggable(cE,E,drawE);drawE();
 eRnd.onclick=()=>{const r=rndTime();E.t=(r.h%12)*60+r.m;E.raw=E.t;drawE();tone(700,.1)};
 
@@ -121,15 +127,15 @@ function newL(){lMsg.textContent='';const {h,m}=rndTime();L={h,m};setHands(cL,h,
  const mode=Math.random()<.5;const set=new Map([[fmt(h,m,mode),1]]);
  const cand=[[hn(h+1),m],[hn(h-1),m],[h,(m+30)%60],[hn(h+1),(60-m)%60],[h,(m+15)%60],[h,(m+45)%60],[hn(h+6),m],[Math.floor(m/5)||12,h*5%60]];
  if(m===30)cand.unshift([hn(h+1),30]);
- for(const [a,b] of shuffle(cand)){if(set.size>=4)break;if(lvl<2&&b%30)continue;set.set(fmt(a,b,mode),0)}
+ for(const [a,b] of shuffle(cand)){if(set.size>=4)break;if(b%LV[lvl][1])continue;set.set(fmt(a,b,mode),0)}
  while(set.size<4){const r=rndTime();set.set(fmt(r.h,r.m,mode),0)}
  lOpts.innerHTML='';shuffle([...set]).forEach(([t,ok])=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>ansL(b,ok);lOpts.appendChild(b)})}
 let lLock=false;
 function ansL(b,ok){if(lLock)return;lTot++;
- if(ok){lRight++;lStreak++;b.classList.add('right');sOk();lMsg.textContent=pr()+'  '+words(L.h,L.m);lLock=true;setTimeout(()=>{lLock=false;newL()},1300)}
- else{lStreak=0;b.classList.add('wrong');sBad();lMsg.textContent='Schau nochmal auf den langen blauen Zeiger! 🔍'}
+ if(ok){lRight++;lStreak++;b.classList.add('right');sOk();lMsg.textContent=pr();lLock=true;setTimeout(()=>{lLock=false;newL()},1300)}
+ else{lStreak=0;b.classList.add('wrong');sBad();lMsg.textContent='Nochmal! 🔍'}
  scL()}
-function scL(){lSc.innerHTML=`${lRight} richtig`+(lStreak>=3?` · <span class="stars">${'⭐'.repeat(Math.min(lStreak,10))}</span>`:'')}
+function scL(){lSc.innerHTML=`✅ ${lRight}`+(lStreak>=3?` · <span class="stars">${'⭐'.repeat(Math.min(lStreak,10))}</span>`:'')}
 
 // Stellen
 face(cS);const S={t:0};let goal={},sRight=0;
@@ -137,8 +143,8 @@ draggable(cS,S,()=>{const {h,m}=hm(S.t);setHands(cS,h,m)},()=>LV[lvl][1]===1?1:5
 function newS(){sMsg.textContent='';goal=rndTime();const useW=Math.random()<.6;sGoal.textContent=useW?words(goal.h,goal.m):dig(goal.h,goal.m);
  S.t=12*60%720;S.raw=S.t;setHands(cS,12,0)}
 sChk.onclick=()=>{const {h,m}=hm(S.t);
- if(h===goal.h&&m===goal.m){sRight++;sOk();sMsg.textContent=pr();sSc.textContent=sRight+' Uhren richtig gestellt';setTimeout(newS,1300)}
- else{sBad();sMsg.textContent=m!==goal.m?'Der lange blaue Minutenzeiger stimmt noch nicht. 🔵':'Die Minuten stimmen! Jetzt noch der kurze rote Stundenzeiger. 🔴'}};
+ if(h===goal.h&&m===goal.m){sRight++;sOk();sMsg.textContent=pr();sSc.textContent='✅ '+sRight;setTimeout(newS,1300)}
+ else{sBad();sMsg.textContent=m!==goal.m?'Langer Zeiger falsch 🔵':'Kurzer Zeiger falsch 🔴'}};
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById(b.dataset.s).classList.add('on')});
 renderLv();newL();newS();scL();
